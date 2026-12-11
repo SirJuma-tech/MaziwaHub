@@ -14,7 +14,7 @@ router.post('/register', async (req, res) => {
     );
     res.status(201).json({ message: 'User registered securely' });
   } catch (err) {
-    res.status(400).json({ error: 'Registration failed or phone already exists' });
+    res.status(400).json({ error: err.message });
   }
 });
 
@@ -43,7 +43,7 @@ router.post('/login', async (req, res) => {
       user: { id: user.id, phone: user.phone, role: user.role, farmer_no: user.farmer_no }
     });
   } catch (err) {
-    res.status(500).json({ error: 'Server error during login' });
+    res.status(500).json({ error: err.message });
   }
 });
 
