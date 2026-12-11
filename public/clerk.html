@@ -10,10 +10,12 @@
     .grid { display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
     .box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); width: 320px; }
     input, select, button { width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; }
-    button { background: #2e7d32; color: white; border: none; cursor: pointer; }
-    table { border-collapse: collapse; width: 100%; margin-top: 25px; background: white; }
+    button { background: #2e7d32; color: white; border: none; cursor: pointer; font-weight: bold; }
+    button:hover { background: #1b5e20; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; margin-bottom: 25px; background: white; }
     th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
     th { background: #2e7d32; color: white; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-top: 25px; }
   </style>
 </head>
 <body>
@@ -23,8 +25,8 @@
   </header>
 
   <div class="grid">
-    <!-- Record Delivery -->
-    <div class="box">
+    <!-- Card 1: Record Delivery (Clerk Only) -->
+    <div class="box" id="deliveryBox">
       <h3>Record Milk Delivery</h3>
       <input type="text" id="delId" placeholder="Delivery ID (e.g. D006)">
       <input type="date" id="delDate">
@@ -38,15 +40,38 @@
       <p id="delMsg"></p>
     </div>
 
-    <!-- Upload Certificate -->
+    <!-- Card 2: Upload Certificate -->
     <div class="box">
       <h3>Upload Milk Quality Certificate</h3>
       <input type="file" id="certFile">
       <button onclick="uploadCert()">Upload PDF / JPG / PNG</button>
       <p id="certMsg"></p>
     </div>
+
+    <!-- Card 3: Register New Farmer (Clerk/Manager Only) -->
+    <div class="box">
+      <h3>Register New Farmer</h3>
+      <input type="text" id="newFarmerNo" placeholder="Farmer No (e.g. F099)">
+      <input type="text" id="newFarmerName" placeholder="Full Name (e.g. Jane Nasimiyu)">
+      <input type="text" id="newFarmerPhone" placeholder="Phone (e.g. 0722000111)">
+      <button onclick="registerFarmer()">Add Farmer to Cooperative</button>
+      <p id="farmerMsg"></p>
+    </div>
   </div>
 
+  <!-- Task 2 SQL Report: Farmer Totals -->
+  <div class="section-header">
+    <h3>Monthly Farmer Payout Report (SQL Aggregate)</h3>
+    <button style="width:auto;" onclick="loadReport()">Refresh Report</button>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Farmer No</th><th>Farmer Name</th><th>Total Litres</th><th>Total Payout (KES)</th></tr>
+    </thead>
+    <tbody id="reportRows"></tbody>
+  </table>
+
+  <!-- All Deliveries Table -->
   <h3>All Cooperative Deliveries</h3>
   <table>
     <thead>
@@ -62,11 +87,36 @@
 
     document.getElementById('roleHeader').innerText = `MaziwaHub (${user.role.toUpperCase()})`;
 
+    // Hide the Record Delivery form if logged in as a Manager (per Task 4 permissions)
+    if (user.role === 'manager') {
+      document.getElementById('deliveryBox').style.display = 'none';
+    }
+
     async function loadAll() {
       const res = await fetch('/api/deliveries', { headers: { 'Authorization': `Bearer ${token}` } });
       const rows = await res.json();
       document.getElementById('allRows').innerHTML = rows.map(r => `
-        <tr><td>${r.delivery_id}</td><td>${r.delivery_date.split('T')[0]}</td><td>${r.farmer_name} (${r.farmer_no})</td><td>${r.centre_name}</td><td>${r.litres}</td><td>${r.amount}</td></tr>
+        <tr>
+          <td>${r.delivery_id}</td>
+          <td>${r.delivery_date.split('T')[0]}</td>
+          <td>${r.farmer_name} (${r.farmer_no})</td>
+          <td>${r.centre_name}</td>
+          <td>${r.litres}</td>
+          <td>${r.amount}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadReport() {
+      const res = await fetch('/api/reports/farmer-totals', { headers: { 'Authorization': `Bearer ${token}` } });
+      const rows = await res.json();
+      document.getElementById('reportRows').innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.farmer_no}</td>
+          <td>${r.farmer_name}</td>
+          <td>${r.total_litres} L</td>
+          <td><strong>KES ${Number(r.total_amount).toLocaleString()}</strong></td>
+        </tr>
       `).join('');
     }
 
@@ -87,7 +137,10 @@
       const msg = document.getElementById('delMsg');
       msg.style.color = res.ok ? 'green' : 'red';
       msg.innerText = data.message || data.error;
-      if (res.ok) loadAll();
+      if (res.ok) {
+        loadAll();
+        loadReport();
+      }
     }
 
     async function uploadCert() {
@@ -104,8 +157,27 @@
       msg.innerText = data.message || data.error;
     }
 
+    async function registerFarmer() {
+      const body = {
+        farmer_no: document.getElementById('newFarmerNo').value,
+        farmer_name: document.getElementById('newFarmerName').value,
+        phone: document.getElementById('newFarmerPhone').value
+      };
+      const res = await fetch('/api/farmers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      const msg = document.getElementById('farmerMsg');
+      msg.style.color = res.ok ? 'green' : 'red';
+      msg.innerText = data.message || data.error;
+    }
+
     function logout() { localStorage.clear(); window.location.href = '/index.html'; }
+    
     loadAll();
+    loadReport();
   </script>
 </body>
 </html>
