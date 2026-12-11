@@ -51,8 +51,8 @@
           <td>${d.delivery_id}</td>
           <td>${d.delivery_date}</td>
           <td>${d.centre_name}</td>
-          <td>${d.litres}</td>
-          <td>${d.amount}</td>
+          <td>${Number(d.litres).toFixed(2)}</td>
+          <td>${Number(d.amount).toFixed(2)}</td>
         </tr>
       `).join('');
 
