@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MaziwaHub | Farmer Portal</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; background: #f9fbf9; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2e7d32; padding-bottom: 10px; }
+    table { border-collapse: collapse; width: 100%; max-width: 700px; margin: 20px 0; background: white; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background: #2e7d32; color: white; }
+    button { padding: 8px 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2 id="welcome">Farmer Portal</h2>
+    <button onclick="logout()">Logout</button>
+  </header>
+
+  <h3>My Milk Deliveries</h3>
+  <table>
+    <thead>
+      <tr><th>Delivery ID</th><th>Date</th><th>Centre</th><th>Litres</th><th>Amount (KES)</th></tr>
+    </thead>
+    <tbody id="deliveryRows"></tbody>
+  </table>
+
+  <button id="prevBtn" onclick="changePage(-1)">Previous</button>
+  <span id="pageLabel">Page 1</span>
+  <button id="nextBtn" onclick="changePage(1)">Next</button>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!token || user.role !== 'farmer') window.location.href = '/index.html';
+
+    document.getElementById('welcome').innerText = `Farmer Portal (${user.farmer_no})`;
+    let page = 1;
+    const limit = 5;
+
+    async function loadDeliveries() {
+      const res = await fetch(`/api/deliveries/farmer/${user.farmer_no}?page=${page}&limit=${limit}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      const tbody = document.getElementById('deliveryRows');
+      tbody.innerHTML = data.deliveries.map(d => `
+        <tr>
+          <td>${d.delivery_id}</td>
+          <td>${d.delivery_date}</td>
+          <td>${d.centre_name}</td>
+          <td>${d.litres}</td>
+          <td>${d.amount}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('pageLabel').innerText = `Page ${page}`;
+      document.getElementById('prevBtn').disabled = page === 1;
+      document.getElementById('nextBtn').disabled = data.deliveries.length < limit;
+    }
+
+    function changePage(step) { page += step; loadDeliveries(); }
+    function logout() { localStorage.clear(); window.location.href = '/index.html'; }
+
+    loadDeliveries();
+  </script>
+</body>
+</html>

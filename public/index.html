@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MaziwaHub | Elgon Valley Dairy Cooperative</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f7f6; display: flex; justify-content: center; padding: 40px; }
+    .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); width: 360px; margin: 0 15px; }
+    h2 { color: #2e7d32; margin-top: 0; }
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; }
+    button { background: #2e7d32; color: white; border: none; cursor: pointer; font-weight: bold; }
+    button:hover { background: #1b5e20; }
+    .msg { color: red; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+
+  <!-- Login Form -->
+  <div class="card">
+    <h2>MaziwaHub Login</h2>
+    <input type="text" id="loginPhone" placeholder="Phone Number (e.g. 0700999888)">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button onclick="login()">Log In</button>
+    <p id="loginMsg" class="msg"></p>
+  </div>
+
+  <!-- Register Form (For easy testing/demo) -->
+  <div class="card">
+    <h2>Create Account</h2>
+    <input type="text" id="regPhone" placeholder="Phone Number">
+    <input type="password" id="regPass" placeholder="Password">
+    <select id="regRole">
+      <option value="farmer">Farmer</option>
+      <option value="clerk">Clerk</option>
+      <option value="manager">Manager</option>
+    </select>
+    <input type="text" id="regFarmerNo" placeholder="Farmer No (e.g. F012 - Farmers only)">
+    <button onclick="register()">Register</button>
+    <p id="regMsg" class="msg"></p>
+  </div>
+
+  <script>
+    async function login() {
+      const phone = document.getElementById('loginPhone').value;
+      const password = document.getElementById('loginPass').value;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('loginMsg').innerText = data.error;
+        return;
+      }
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      window.location.href = data.user.role === 'farmer' ? '/farmer.html' : '/clerk.html';
+    }
+
+    async function register() {
+      const phone = document.getElementById('regPhone').value;
+      const password = document.getElementById('regPass').value;
+      const role = document.getElementById('regRole').value;
+      const farmer_no = document.getElementById('regFarmerNo').value;
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, password, role, farmer_no })
+      });
+      const data = await res.json();
+      const msgEl = document.getElementById('regMsg');
+      msgEl.style.color = res.ok ? 'green' : 'red';
+      msgEl.innerText = data.message || data.error;
+    }
+  </script>
+</body>
+</html>
