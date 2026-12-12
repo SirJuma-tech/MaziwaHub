@@ -6,7 +6,7 @@ const authRoutes = require('./routes/auth');
 const deliveryRoutes = require('./routes/deliveries');
 const reportRoutes = require('./routes/reports');
 const uploadRoutes = require('./routes/uploads');
-const farmerRoutes = require('./routes/farmers'); // <-- 1. Add this line here
+const farmerRoutes = require('./routes/farmers'); 
 const { requireLogin } = require('./middleware/auth');
 
 const app = express();
@@ -20,7 +20,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/deliveries', requireLogin, deliveryRoutes);
 app.use('/api/reports', requireLogin, reportRoutes);
 app.use('/api/uploads', requireLogin, uploadRoutes);
-app.use('/api/farmers', requireLogin, farmerRoutes); // <-- 2. Add this line here
+app.use('/api/farmers', requireLogin, farmerRoutes); 
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
